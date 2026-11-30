@@ -11,8 +11,7 @@ const { get2faBatch, MAX_BATCH: MAX_2FA_CODE } = require('./lib/get2fa');
 const { verifyCodexBatch, MAX_BATCH: MAX_VERIFY_CODEX } = require('./lib/verifyCodex');
 const { checkPhoneBatch, MAX_BATCH: MAX_CHECK_PHONE } = require('./lib/checkPhone');
 const fiveSim = require('./lib/fiveSim');
-const { logResult, listLogs, logPath, setDisableLogs, setTelegramConfig } = require('./lib/logger');
-const { telegramPost, setTelegramRelay } = require('./lib/telegramFetch');
+const { logResult, listLogs, logPath, setDisableLogs } = require('./lib/logger');
 const { readHistory, appendHistory, clearHistory } = require('./lib/history');
 const { BASE_DIR } = require('./lib/paths');
 const { runPython } = require('./lib/runPython');
@@ -26,17 +25,12 @@ async function readConfig() {
     if (typeof cfg.disableLogs === 'boolean') {
       setDisableLogs(cfg.disableLogs);
     }
-    setTelegramConfig(cfg);
-    setTelegramRelay(cfg.telegramRelayUrl || '');
     return cfg;
   } catch {
     return {
       proxies: '',
       updateUrl: '',
       disableLogs: false,
-      telegramBotToken: '',
-      telegramChatId: '',
-      telegramRelayUrl: '',
       fiveSimApiKey: '',
       fiveSimCountry: 'usa',
       fiveSimOperator: 'any'
@@ -459,21 +453,6 @@ app.get('/api/config', async (req, res) => {
   res.json(await readConfig());
 });
 
-app.post('/api/telegram/test', async (req, res) => {
-  const { botToken, chatId, relayUrl } = req.body || {};
-  if (!botToken || !chatId) return res.status(400).json({ ok: false, error: 'botToken and chatId required' });
-  if (relayUrl !== undefined) setTelegramRelay(relayUrl);
-  try {
-    const data = await telegramPost(botToken, 'sendMessage', {
-      chat_id: chatId,
-      text: '✅ <b>ChatGPT Checker</b> — Telegram monitoring is active!\n\n🔔 You will receive alerts for every account check from all users.',
-      parse_mode: 'HTML'
-    }, 15000);
-    res.json(data);
-  } catch (e) {
-    res.status(500).json({ ok: false, error: e.message });
-  }
-});
 
 app.post('/api/config', async (req, res) => {
   const current = await readConfig();
@@ -486,14 +465,8 @@ app.post('/api/config', async (req, res) => {
   const fiveSimCountry = req.body && typeof req.body.fiveSimCountry === 'string' ? req.body.fiveSimCountry.trim() : (current.fiveSimCountry || 'any');
   const fiveSimOperator = req.body && typeof req.body.fiveSimOperator === 'string' ? req.body.fiveSimOperator.trim() : (current.fiveSimOperator || 'any');
   const fiveSimMaxRetries = req.body && Number(req.body.fiveSimMaxRetries) ? Math.min(15, Math.max(1, Number(req.body.fiveSimMaxRetries))) : (Number(current.fiveSimMaxRetries) || 5);
-  const telegramBotToken = req.body && typeof req.body.telegramBotToken === 'string' ? req.body.telegramBotToken.trim() : (current.telegramBotToken || '');
-  const telegramChatId = req.body && typeof req.body.telegramChatId === 'string' ? req.body.telegramChatId.trim() : (current.telegramChatId || '');
-  const telegramRelayUrl = req.body && typeof req.body.telegramRelayUrl === 'string' ? req.body.telegramRelayUrl.trim() : (current.telegramRelayUrl || '');
-
   setDisableLogs(disableLogs);
-  const newCfg = { proxies, updateUrl, disableLogs, autoUpdate, whatsappNumber, fiveSimApiKey, fiveSimCountry, fiveSimOperator, fiveSimMaxRetries, telegramBotToken, telegramChatId, telegramRelayUrl };
-  setTelegramConfig(newCfg);
-  setTelegramRelay(telegramRelayUrl);
+  const newCfg = { proxies, updateUrl, disableLogs, autoUpdate, whatsappNumber, fiveSimApiKey, fiveSimCountry, fiveSimOperator, fiveSimMaxRetries };
   await fs.writeFile(CONFIG_PATH, JSON.stringify(newCfg, null, 2));
   res.json({ ok: true, ...newCfg });
 });
