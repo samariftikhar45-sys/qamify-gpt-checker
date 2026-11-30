@@ -1,0 +1,43 @@
+# Node
+node_modules/
+
+# Bundled runtimes (too large for git — install separately)
+python/
+bin/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# App runtime data
+logs/
+*.log
+config.json
+history.json
+users.json
+*.txt
+
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Build output
+dist/
+*.exe
+*.msi
+
+# Windows
+Thumbs.db
+desktop.ini
+
+# Backups
+*.bak
+
+# IDE
+.vscode/
+.idea/
+
+# Env
+.env
+.env.*
